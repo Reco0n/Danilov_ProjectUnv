@@ -2,8 +2,7 @@
 #include <iostream>
 #include <string>
 
-class Pipe
-{
+class Pipe{
 	int id;
 	static int MaxID;
 	std::string name;
@@ -16,8 +15,10 @@ public:
 	int GetId() const;
 	std::string GetName() const;
 	bool IsInRepair() const;
+	int GetDiameter() const;
 	void SwitchRepair();
 	void SetRepair(bool value);
+	void Read(std::istream& in, int requiredDiameter = 0);
 
 	static int GetMaxID();
 	static void SetMaxID(int value);

@@ -2,8 +2,7 @@
 #include <iostream>
 #include <string>
 
-class KC
-{
+class KC{
 	int id;
 	static int MaxID;
 	std::string name;

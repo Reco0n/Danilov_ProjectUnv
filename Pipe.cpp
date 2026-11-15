@@ -4,8 +4,7 @@ using namespace std;
 
 int Pipe::MaxID = 0;
 
-Pipe::Pipe()
-{
+Pipe::Pipe(){
 	id = ++MaxID;
 	name = "Unknown";
 	length = 1;
@@ -13,56 +12,50 @@ Pipe::Pipe()
 	inRepair = false;
 }
 
-int Pipe::GetId() const
-{
+int Pipe::GetId() const{
 	return id;
 }
 
-std::string Pipe::GetName() const
-{
+std::string Pipe::GetName() const{
 	return name;
 }
 
-bool Pipe::IsInRepair() const
-{
+bool Pipe::IsInRepair() const{
 	return inRepair;
 }
 
-void Pipe::SwitchRepair()
-{
+int Pipe::GetDiameter() const{
+	return diameter;
+}
+
+void Pipe::SwitchRepair(){
 	inRepair = !inRepair;
 }
 
-void Pipe::SetRepair(bool value)
-{
+void Pipe::SetRepair(bool value){
 	inRepair = value;
 }
 
-int Pipe::GetMaxID()
-{
+int Pipe::GetMaxID(){
 	return MaxID;
 }
 
-void Pipe::SetMaxID(int value)
-{
+void Pipe::SetMaxID(int value){
 	MaxID = value;
 }
 
-void Pipe::Save(ostream& out) const
-{
+void Pipe::Save(ostream& out) const{
 	out << name << endl << length << " " << diameter << " " << inRepair << endl;
 }
 
-bool Pipe::Load(istream& in)
-{
+bool Pipe::Load(istream& in){
 	in >> ws;
 	getline(in, name);
 	in >> length >> diameter >> inRepair;
 	return !in.fail() && length > 0 && diameter > 0;
 }
 
-ostream& operator << (ostream& out, const Pipe& p)
-{
+ostream& operator << (ostream& out, const Pipe& p){
 	out << "---Труба #" << p.id << "---" << endl
 		<< "Название: " << p.name << endl
 		<< "Длина: " << p.length << endl
@@ -71,14 +64,23 @@ ostream& operator << (ostream& out, const Pipe& p)
 	return out;
 }
 
-istream& operator >> (istream& in, Pipe& p)
-{
-	cout << "Название: ";
-	INPUT_LINE(in, p.name);
-	cout << "Длина (км): ";
-	p.length = GetCorrectNumber(0.001, 100000.0);
-	cout << "Диаметр (мм): ";
-	p.diameter = GetCorrectNumber(1, 100000);
-	p.inRepair = false;
+istream& operator >> (istream& in, Pipe& p){
+	p.Read(in);
 	return in;
+}
+
+void Pipe::Read(istream& in, int requiredDiameter){
+	cout << "Название: ";
+	INPUT_LINE(in, name);
+	cout << "Длина (км): ";
+	length = GetCorrectNumber(0.001, 100000.0);
+	if (requiredDiameter == 0){
+		do{
+			cout << "Диаметр (500, 700, 1000, 1400 мм): ";
+			diameter = GetCorrectNumber(1, 1400);
+		} while (diameter != 500 && diameter != 700 && diameter != 1000 && diameter != 1400);
+	}
+	else
+		diameter = requiredDiameter;
+	inRepair = false;
 }
