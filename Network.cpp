@@ -1,63 +1,54 @@
 #include "Network.h"
 #include "Utils.h"
 #include <fstream>
+#include <iterator>
 #include <vector>
-#include <algorithm>
+#include <set>
+#include <sstream>
 using namespace std;
 
-bool CheckPipeByName(const Pipe& p, string param)
-{
+bool CheckPipeByName(const Pipe& p, string param){
 	return p.GetName().find(param) != string::npos;
 }
-bool CheckPipeByRepair(const Pipe& p, bool param)
-{
+bool CheckPipeByRepair(const Pipe& p, bool param){
 	return p.IsInRepair() == param;
 }
-bool CheckKCByName(const KC& k, string param)
-{
+bool CheckKCByName(const KC& k, string param){
 	return k.GetName().find(param) != string::npos;
 }
-bool CheckKCByUnusedMin(const KC& k, double param)
-{
+bool CheckKCByUnusedMin(const KC& k, double param){
 	return k.UnusedPercent() >= param;
 }
-bool CheckKCByUnusedMax(const KC& k, double param)
-{
+bool CheckKCByUnusedMax(const KC& k, double param){
 	return k.UnusedPercent() <= param;
 }
 
 template<typename T>
-vector<int> SortedIds(const unordered_map<int, T>& items)
-{
-	vector<int> ids;
+set<int> SortedIds(const unordered_map<int, T>& items){
+	set<int> ids;
 	for (auto& kv : items)
-		ids.push_back(kv.first);
-	sort(ids.begin(), ids.end());
+		ids.insert(kv.first);
 	return ids;
 }
 
 template<typename T, typename P>
-vector<int> FindByFilter(const unordered_map<int, T>& items, bool (*f)(const T&, P), P param)
-{
-	vector<int> res;
+set<int> FindByFilter(const unordered_map<int, T>& items, bool (*f)(const T&, P), P param){
+	set<int> res;
 	for (auto& kv : items)
 		if (f(kv.second, param))
-			res.push_back(kv.first);
-	sort(res.begin(), res.end());
+			res.insert(kv.first);
 	return res;
 }
 
 template<typename T>
-void PrintByIds(const unordered_map<int, T>& items, const vector<int>& ids)
-{
+void PrintByIds(const unordered_map<int, T>& items, const set<int>& ids){
 	cout << "Найдено: " << ids.size() << endl;
 	for (int id : ids)
 		cout << items.at(id) << endl;
 }
 
 template<typename T>
-int SelectId(const unordered_map<int, T>& items)
-{
+int SelectId(const unordered_map<int, T>& items){
 	cout << "Введите ID: ";
 	int id = GetCorrectNumber(1, 1000000);
 	if (items.count(id) == 0)
@@ -69,8 +60,7 @@ int SelectId(const unordered_map<int, T>& items)
 }
 
 template<typename T>
-void DeleteObject(unordered_map<int, T>& items)
-{
+void DeleteObject(unordered_map<int, T>& items){
 	int id = SelectId(items);
 	if (id != 0)
 	{
@@ -79,8 +69,7 @@ void DeleteObject(unordered_map<int, T>& items)
 	}
 }
 
-vector<int> FindPipes(const unordered_map<int, Pipe>& pipes)
-{
+set<int> FindPipes(const unordered_map<int, Pipe>& pipes){
 	cout << "Фильтр: 1.По названию  2.По признаку \"в ремонте\": ";
 	if (GetCorrectNumber(1, 2) == 1)
 	{
@@ -93,8 +82,7 @@ vector<int> FindPipes(const unordered_map<int, Pipe>& pipes)
 	return FindByFilter(pipes, CheckPipeByRepair, GetCorrectNumber(0, 1) == 1);
 }
 
-vector<int> FindKCs(const unordered_map<int, KC>& stations)
-{
+set<int> FindKCs(const unordered_map<int, KC>& stations){
 	cout << "Фильтр: 1.По названию  2.По проценту незадействованных цехов: ";
 	if (GetCorrectNumber(1, 2) == 1)
 	{
@@ -112,32 +100,21 @@ vector<int> FindKCs(const unordered_map<int, KC>& stations)
 	return FindByFilter(stations, CheckKCByUnusedMax, percent);
 }
 
-bool Contains(const vector<int>& v, int x)
-{
-	for (int a : v)
-		if (a == x)
-			return true;
-	return false;
-}
-
-void Network::AddPipe()
-{
+void Network::AddPipe(){
 	Pipe p;
 	cin >> p;
 	pipes.emplace(p.GetId(), p);
 	cout << "Труба добавлена, ID " << p.GetId() << endl;
 }
 
-void Network::AddKC()
-{
+void Network::AddKC(){
 	KC k;
 	cin >> k;
 	stations.emplace(k.GetId(), k);
 	cout << "КС добавлена, ID " << k.GetId() << endl;
 }
 
-void Network::ShowAll() const
-{
+void Network::ShowAll() const{
 	if (pipes.empty())
 		cout << "Труб нет" << endl;
 	for (int id : SortedIds(pipes))
@@ -146,10 +123,13 @@ void Network::ShowAll() const
 		cout << "КС нет" << endl;
 	for (int id : SortedIds(stations))
 		cout << stations.at(id) << endl;
+	for (int id : SortedIds(pipes))
+		if (connections.count(id))
+			cout << "Труба #" << id << ": КС #" << connections.at(id).from
+				<< " -> КС #" << connections.at(id).to << endl;
 }
 
-void Network::EditPipe()
-{
+void Network::EditPipe(){
 	int id = SelectId(pipes);
 	if (id == 0)
 		return;
@@ -158,8 +138,7 @@ void Network::EditPipe()
 	cout << "Статус: " << (p.IsInRepair() ? "в ремонте" : "в работе") << endl;
 }
 
-void Network::EditKC()
-{
+void Network::EditKC(){
 	int id = SelectId(stations);
 	if (id == 0)
 		return;
@@ -171,41 +150,50 @@ void Network::EditKC()
 	cout << "Цехов в работе: " << k.GetWorking() << endl;
 }
 
-void Network::DeletePipe()
-{
-	DeleteObject(pipes);
+void Network::DeletePipe(){
+	int id = SelectId(pipes);
+	if (id != 0){
+		connections.erase(id);
+		pipes.erase(id);
+		cout << "Удалено" << endl;
+	}
 }
 
-void Network::DeleteKC()
-{
-	DeleteObject(stations);
+void Network::DeleteKC(){
+	int id = SelectId(stations);
+	if (id != 0)
+	{
+		for (auto it = connections.begin(); it != connections.end();)
+			if (it->second.from == id || it->second.to == id)
+				it = connections.erase(it);
+			else
+				++it;
+		stations.erase(id);
+		cout << "Удалено" << endl;
+	}
 }
 
-void Network::SearchPipes() const
-{
+void Network::SearchPipes() const{
 	PrintByIds(pipes, FindPipes(pipes));
 }
 
-void Network::SearchKCs() const
-{
+void Network::SearchKCs() const{
 	PrintByIds(stations, FindKCs(stations));
 }
 
-void Network::BatchEditPipes()
-{
-	vector<int> ids = FindPipes(pipes);
+void Network::BatchEditPipes(){
+	set<int> ids = FindPipes(pipes);
 	PrintByIds(pipes, ids);
 	if (ids.empty())
 		return;
 
 	cout << "1.Все найденные  2.Выбрать по ID: ";
-	if (GetCorrectNumber(1, 2) == 2)
-	{
-		vector<int> chosen;
+	if (GetCorrectNumber(1, 2) == 2){
+		set<int> chosen;
 		cout << "Вводите ID по одному, 0 - закончить" << endl;
 		while (int id = GetCorrectNumber(0, 1000000))
-			if (Contains(ids, id) && !Contains(chosen, id))
-				chosen.push_back(id);
+			if (ids.count(id) && chosen.insert(id).second)
+				continue;
 			else
 				cout << "ID не из найденных или уже выбран" << endl;
 		ids = chosen;
@@ -213,74 +201,163 @@ void Network::BatchEditPipes()
 
 	cout << "1.В ремонт  2.В работу  3.Удалить: ";
 	int action = GetCorrectNumber(1, 3);
-	for (int id : ids)
-	{
-		if (action == 3)
+	for (int id : ids){
+		if (action == 3){
+			connections.erase(id);
 			pipes.erase(id);
+		}
 		else
 			pipes.at(id).SetRepair(action == 1);
 	}
 	cout << "Обработано труб: " << ids.size() << endl;
 }
 
-void Network::Save() const
-{
+void Network::ConnectStations(){
+	cout << "ID КС входа: ";
+	int from = GetCorrectNumber(1, 1000000);
+	cout << "ID КС выхода: ";
+	int to = GetCorrectNumber(1, 1000000);
+	cout << "Диаметр трубы (500, 700, 1000, 1400): ";
+	int diameter = GetCorrectNumber(1, 1400);
+	if (diameter != 500 && diameter != 700 && diameter != 1000 && diameter != 1400){
+		cout << "Допустимы диаметры 500, 700, 1000 и 1400 мм" << endl;
+		return;
+	}
+	if (!stations.count(from) || !stations.count(to) || from == to){
+		cout << "КС не найдена или указаны одинаковые КС" << endl;
+		return;
+	}
+	for (int id : SortedIds(pipes))
+		if (pipes.at(id).GetDiameter() == diameter && !connections.count(id)){
+			connections.emplace(id, Connection{from, to});
+			cout << "Соединено трубой #" << id << endl;
+			return;
+		}
+	cout << "Свободной трубы нет. Создайте трубу диаметром " << diameter << " мм" << endl;
+	Pipe pipe;
+	pipe.Read(cin, diameter);
+	int id = pipe.GetId();
+	pipes.emplace(id, pipe);
+	connections.emplace(id, Connection{from, to});
+	cout << "Создана труба #" << id << "; КС соединены" << endl;
+}
+
+void Network::TopologicalSort() const{
+	unordered_map<int, int> indegree;
+	for (const auto& item : stations)
+		indegree[item.first] = 0;
+	for (const auto& item : connections)
+		++indegree.at(item.second.to);
+	set<int> ready;
+	for (const auto& item : indegree)
+		if (item.second == 0)
+			ready.insert(item.first);
+	vector<int> order;
+	while (!ready.empty()){
+		int id = *ready.begin();
+		ready.erase(ready.begin());
+		order.push_back(id);
+		for (const auto& item : connections)
+			if (item.second.from == id && --indegree.at(item.second.to) == 0)
+				ready.insert(item.second.to);
+	}
+	if (order.size() != stations.size()){
+		cout << "Топологическая сортировка невозможна: в сети есть цикл" << endl;
+		return;
+	}
+	cout << "Порядок КС:";
+	for (int id : order)
+		cout << " " << id;
+	cout << endl;
+}
+
+void Network::Save() const{
 	string filename;
 	cout << "Имя файла: ";
 	INPUT_LINE(cin, filename);
 	ofstream fout(filename);
-	if (!fout.is_open())
-	{
+	if (!fout.is_open()){
 		cout << "Ошибка открытия файла" << endl;
 		return;
 	}
-	fout << pipes.size() << " " << stations.size() << endl;
-	for (int id : SortedIds(pipes))
+	fout << "Network " << pipes.size() << " " << stations.size() << " " << connections.size() << endl;
+	set<int> pipeIds = SortedIds(pipes), stationIds = SortedIds(stations);
+	for (int id : pipeIds)
 		pipes.at(id).Save(fout);
-	for (int id : SortedIds(stations))
+	for (int id : stationIds)
 		stations.at(id).Save(fout);
+	for (int id : pipeIds)
+		if (connections.count(id)){
+			const Connection& edge = connections.at(id);
+			fout << distance(pipeIds.begin(), pipeIds.find(id)) + 1 << " "
+				<< distance(stationIds.begin(), stationIds.find(edge.from)) + 1 << " "
+				<< distance(stationIds.begin(), stationIds.find(edge.to)) + 1 << endl;
+		}
 	cout << "Сохранено" << endl;
 }
 
-void Network::Load()
-{
+void Network::Load(){
 	string filename;
 	cout << "Имя файла: ";
 	INPUT_LINE(cin, filename);
 	ifstream fin(filename);
-	if (!fin.is_open())
-	{
+	if (!fin.is_open()){
 		cout << "Файл не найден" << endl;
 		return;
 	}
 
+	string header;
+	fin >> header;
+	bool versioned = header == "Network";
+	int pipeCount = 0, kcCount = 0, edgeCount = 0;
+	bool ok = true;
+	if (versioned)
+		ok = static_cast<bool>(fin >> pipeCount >> kcCount >> edgeCount);
+	else{
+		istringstream first(header);
+		ok = static_cast<bool>(first >> pipeCount) && first.eof()
+			&& static_cast<bool>(fin >> kcCount);
+	}
+	ok = ok && pipeCount >= 0 && kcCount >= 0 && edgeCount >= 0;
 	int oldPipeId = Pipe::GetMaxID(), oldKCId = KC::GetMaxID();
 	Pipe::SetMaxID(0);
 	KC::SetMaxID(0);
 	unordered_map<int, Pipe> newPipes;
 	unordered_map<int, KC> newStations;
-	int pipeCount = 0, kcCount = 0;
-	bool ok = !(fin >> pipeCount >> kcCount).fail() && pipeCount >= 0 && kcCount >= 0;
-	for (int i = 0; ok && i < pipeCount; i++)
-	{
+	for (int i = 0; ok && i < pipeCount; i++){
 		Pipe p;
 		ok = p.Load(fin);
 		newPipes.emplace(p.GetId(), p);
+
 	}
-	for (int i = 0; ok && i < kcCount; i++)
-	{
+	for (int i = 0; ok && i < kcCount; i++){
 		KC k;
 		ok = k.Load(fin);
 		newStations.emplace(k.GetId(), k);
 	}
-	if (!ok)
-	{
+	unordered_map<int, Connection> newConnections;
+	for (int i = 0; ok && i < edgeCount; ++i){
+		int pipeId, from, to;
+		ok = static_cast<bool>(fin >> pipeId >> from >> to)
+			&& newPipes.count(pipeId) && newStations.count(from) && newStations.count(to)
+			&& from != to && newConnections.emplace(pipeId, Connection{from, to}).second;
+	}
+	fin >> ws;
+	bool extraData = fin.peek() != char_traits<char>::eof();
+	if (!ok){
 		Pipe::SetMaxID(oldPipeId);
 		KC::SetMaxID(oldKCId);
-		cout << "Ошибка: неверный формат файла" << endl;
+		cout << "Ошибка чтения: данные файла повреждены или записей меньше, чем указано" << endl;
+		return;
+	}
+	if (extraData){
+		Pipe::SetMaxID(oldPipeId);
+		KC::SetMaxID(oldKCId);
+		cout << "Ошибка: количество объектов в файле не соответствует данным (есть лишние записи)" << endl;
 		return;
 	}
 	pipes = newPipes;
 	stations = newStations;
+	connections = newConnections;
 	cout << "Загружено" << endl;
 }
