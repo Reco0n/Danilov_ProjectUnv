@@ -6,8 +6,7 @@
 
 using namespace std;
 
-void PrintMenu()
-{
+void PrintMenu(){
 	cout << endl
 		<< "1. Добавить трубу" << endl
 		<< "2. Добавить КС" << endl
@@ -21,12 +20,13 @@ void PrintMenu()
 		<< "10. Пакетное редактирование труб" << endl
 		<< "11. Сохранить в файл" << endl
 		<< "12. Загрузить из файла" << endl
+		<< "13. Соединить КС трубой" << endl
+		<< "14. Топологическая сортировка КС" << endl
 		<< "0. Выход" << endl
 		<< "Выберите действие: ";
 }
 
-int main()
-{
+int main(){
 	redirect_output_wrapper cerr_out(cerr);
 	char buf[64];
 	time_t t = time(nullptr);
@@ -37,14 +37,11 @@ int main()
 
 	Network network;
 
-	while (true)
-	{
+	while (true){
 		PrintMenu();
-		int choice = GetCorrectNumber(0, 12);
-		cerr << "Пункт меню " << choice << endl;
+		int choice = GetCorrectNumber(0, 14);
 
-		switch (choice)
-		{
+		switch (choice){
 		case 1:
 			network.AddPipe();
 			break;
@@ -80,6 +77,12 @@ int main()
 			break;
 		case 12:
 			network.Load();
+			break;
+		case 13:
+			network.ConnectStations();
+			break;
+		case 14:
+			network.TopologicalSort();
 			break;
 		case 0:
 			return 0;
