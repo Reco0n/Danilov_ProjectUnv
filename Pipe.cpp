@@ -1,5 +1,6 @@
 #include "Pipe.h"
 #include "Utils.h"
+#include <cmath>
 using namespace std;
 
 int Pipe::MaxID = 0;
@@ -26,6 +27,15 @@ bool Pipe::IsInRepair() const{
 
 int Pipe::GetDiameter() const{
 	return diameter;
+}
+
+long long Pipe::GetCapacity() const{
+	if (inRepair)
+		return 0;
+	const double diameterMeters = diameter / 1000.0;
+	const double lengthMeters = length * 1000.0;
+	constexpr double scale = 1'000'000.0;
+	return llround(scale * sqrt(pow(diameterMeters, 5) / lengthMeters));
 }
 
 void Pipe::SwitchRepair(){

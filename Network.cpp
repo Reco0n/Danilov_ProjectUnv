@@ -1,7 +1,10 @@
 #include "Network.h"
 #include "Utils.h"
+#include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <limits>
+#include <queue>
 #include <vector>
 #include <set>
 #include <sstream>
@@ -269,6 +272,77 @@ void Network::TopologicalSort() const{
 	for (int id : order)
 		cout << " " << id;
 	cout << endl;
+}
+
+// Эдмондс — Карп по мотивам https://github.com/reaper2111/Gubkin_DZ1/blob/main/Algorithms/participant_2.h
+using ResidualGraph = unordered_map<int, unordered_map<int, long long>>;
+
+static bool FindPathBFS(const ResidualGraph& residual, int source, int sink,
+                        unordered_map<int, int>& parent){
+	parent.clear();
+	parent[source] = source;
+	queue<int> pending;
+	pending.push(source);
+
+	while (!pending.empty()){
+		int from = pending.front();
+		pending.pop();
+		if (!residual.count(from))
+			continue;
+		for (const auto& [to, capacity] : residual.at(from)){
+			if (capacity <= 0 || parent.count(to))
+				continue;
+			parent[to] = from;
+			if (to == sink)
+				return true;
+			pending.push(to);
+		}
+	}
+	return false;
+}
+
+bool Network::ReadEndpoints(int& source, int& sink) const{
+	cout << "ID начальной КС: ";
+	source = GetCorrectNumber(1, 1000000);
+	cout << "ID конечной КС: ";
+	sink = GetCorrectNumber(1, 1000000);
+	if (!stations.count(source) || !stations.count(sink)){
+		cout << "КС не найдена" << endl;
+		return false;
+	}
+	return true;
+}
+
+void Network::MaxFlow() const{
+	int source, sink;
+	if (!ReadEndpoints(source, sink))
+		return;
+	if (source == sink){
+		cout << "Указаны одинаковые КС" << endl;
+		return;
+	}
+
+	ResidualGraph residual;
+	for (const auto& [pipeId, edge] : connections)
+		residual[edge.from][edge.to] += pipes.at(pipeId).GetCapacity();
+
+	long long total = 0;
+	unordered_map<int, int> parent;
+	while (FindPathBFS(residual, source, sink, parent)){
+		long long flow = numeric_limits<long long>::max();
+		for (int to = sink; to != source; to = parent.at(to)){
+			int from = parent.at(to);
+			flow = min(flow, residual[from][to]);
+		}
+		for (int to = sink; to != source; to = parent.at(to)){
+			int from = parent.at(to);
+			residual[from][to] -= flow;
+			// Обратное ребро позволяет перенаправить уже отправленный поток.
+			residual[to][from] += flow;
+		}
+		total += flow;
+	}
+	cout << "Максимальный поток: " << total << " усл. ед." << endl;
 }
 
 void Network::Save() const{

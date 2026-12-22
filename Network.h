@@ -8,6 +8,7 @@ class Network{
 	std::unordered_map<int, Pipe> pipes;
 	std::unordered_map<int, KC> stations;
 	std::unordered_map<int, Connection> connections;
+	bool ReadEndpoints(int& source, int& sink) const;
 public:
 	void AddPipe();
 	void AddKC();
@@ -23,6 +24,7 @@ public:
 	void BatchEditPipes();
 	void ConnectStations();
 	void TopologicalSort() const;
+	void MaxFlow() const;
 
 	void Save() const;
 	void Load();
