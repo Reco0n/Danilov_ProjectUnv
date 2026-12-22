@@ -17,6 +17,7 @@ public:
 	bool IsInRepair() const;
 	int GetDiameter() const;
 	long long GetCapacity() const;
+	double GetWeight() const;
 	void SwitchRepair();
 	void SetRepair(bool value);
 	void Read(std::istream& in, int requiredDiameter = 0);

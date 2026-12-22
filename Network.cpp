@@ -8,6 +8,7 @@
 #include <vector>
 #include <set>
 #include <sstream>
+#include <utility>
 using namespace std;
 
 bool CheckPipeByName(const Pipe& p, string param){
@@ -343,6 +344,59 @@ void Network::MaxFlow() const{
 		total += flow;
 	}
 	cout << "Максимальный поток: " << total << " усл. ед." << endl;
+}
+
+// Дейкстра с set: https://www.geeksforgeeks.org/dsa/dijkstras-shortest-path-algorithm-using-set-in-stl/
+void Network::ShortestPath() const{
+	int source, sink;
+	if (!ReadEndpoints(source, sink))
+		return;
+
+	unordered_map<int, vector<pair<int, double>>> adj;
+	for (const auto& [pipeId, edge] : connections)
+		adj[edge.from].push_back({edge.to, pipes.at(pipeId).GetWeight()});
+
+	const double infinity = numeric_limits<double>::infinity();
+	unordered_map<int, double> dist;
+	unordered_map<int, int> parent;
+	for (const auto& item : stations)
+		dist[item.first] = infinity;
+	set<pair<double, int>> st;
+	dist[source] = 0;
+	st.insert({0, source});
+
+	while (!st.empty()){
+		auto [distance, u] = *st.begin();
+		st.erase(st.begin());
+		if (u == sink)
+			break;
+		for (const auto& [v, weight] : adj[u]){
+			double candidate = distance + weight;
+			if (candidate < dist[v]){
+				st.erase({dist[v], v});
+				dist[v] = candidate;
+				parent[v] = u;
+				st.insert({candidate, v});
+			}
+		}
+	}
+
+	if (dist[sink] == infinity){
+		cout << "Путь не найден" << endl;
+		return;
+	}
+	vector<int> path;
+	for (int id = sink; id != source; id = parent.at(id))
+		path.push_back(id);
+	reverse(path.begin(), path.end());
+	cout << "Кратчайший путь: " << source;
+	for (int id : path)
+		cout << " -> " << id;
+	cout << endl;
+	ostringstream length;
+	length.precision(12);
+	length << dist[sink];
+	cout << "Длина пути: " << length.str() << " км" << endl;
 }
 
 void Network::Save() const{

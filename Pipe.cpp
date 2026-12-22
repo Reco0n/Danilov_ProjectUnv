@@ -1,6 +1,7 @@
 #include "Pipe.h"
 #include "Utils.h"
 #include <cmath>
+#include <limits>
 using namespace std;
 
 int Pipe::MaxID = 0;
@@ -36,6 +37,10 @@ long long Pipe::GetCapacity() const{
 	const double lengthMeters = length * 1000.0;
 	constexpr double scale = 1'000'000.0;
 	return llround(scale * sqrt(pow(diameterMeters, 5) / lengthMeters));
+}
+
+double Pipe::GetWeight() const{
+	return inRepair ? numeric_limits<double>::infinity() : length;
 }
 
 void Pipe::SwitchRepair(){

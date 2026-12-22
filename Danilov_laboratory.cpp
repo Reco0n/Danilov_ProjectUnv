@@ -23,6 +23,7 @@ void PrintMenu(){
 		<< "13. Соединить КС трубой" << endl
 		<< "14. Топологическая сортировка КС" << endl
 		<< "15. Максимальный поток между КС" << endl
+		<< "16. Кратчайший путь между КС" << endl
 		<< "0. Выход" << endl
 		<< "Выберите действие: ";
 }
@@ -40,7 +41,7 @@ int main(){
 
 	while (true){
 		PrintMenu();
-		int choice = GetCorrectNumber(0, 15);
+		int choice = GetCorrectNumber(0, 16);
 
 		switch (choice){
 		case 1:
@@ -87,6 +88,9 @@ int main(){
 			break;
 		case 15:
 			network.MaxFlow();
+			break;
+		case 16:
+			network.ShortestPath();
 			break;
 		case 0:
 			return 0;

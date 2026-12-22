@@ -25,6 +25,7 @@ public:
 	void ConnectStations();
 	void TopologicalSort() const;
 	void MaxFlow() const;
+	void ShortestPath() const;
 
 	void Save() const;
 	void Load();
